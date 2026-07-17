@@ -1,0 +1,8 @@
+streamlit
+pandas
+numpy
+scikit-learn
+# optional, enables real embeddings (auto-detected, falls back to TF-IDF if absent):
+# sentence-transformers
+# optional, enables LLM search (falls back to keyword search if no API key):
+# anthropic

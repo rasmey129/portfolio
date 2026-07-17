@@ -1,0 +1,10 @@
+pandas
+scipy
+plotly
+streamlit
+vaderSentiment
+# optional, enables RoBERTa transformer scoring (falls back to VADER if absent):
+# transformers
+# torch
+# optional, enables LLM theme extraction (keyword fallback if absent):
+# anthropic

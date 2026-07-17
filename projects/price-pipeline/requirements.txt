@@ -1,0 +1,7 @@
+pandas
+streamlit
+plotly
+# optional, for Postgres instead of SQLite:
+# psycopg2-binary
+# optional, enables LLM digest (falls back to a template if absent):
+# anthropic

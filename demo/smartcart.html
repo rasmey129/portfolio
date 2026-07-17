@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartCart — demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d0f13; --surface:#15181f; --text:#eef0f3; --muted:#9097a3;
+    --faint:#5a6170; --line:#252932; --accent:#5b8def; --amber:#f0b54a;
+    --display:"Space Grotesk",sans-serif; --body:"Inter",sans-serif; --mono:"JetBrains Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:760px;margin:0 auto;padding:0 28px}
+  .top{padding:40px 0 8px}
+  .back{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+  h1{font-family:var(--display);font-weight:700;font-size:2rem;letter-spacing:-.02em;margin:14px 0 6px}
+  .sub{color:var(--muted);margin-bottom:26px}
+  .searchbox{
+    width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);font-family:var(--body);font-size:1rem;padding:14px 16px;outline:none;
+  }
+  .searchbox:focus{border-color:var(--accent)}
+  .hint{font-family:var(--mono);font-size:.72rem;color:var(--faint);margin:10px 0 30px}
+  .hint b{color:var(--muted);font-weight:500;cursor:pointer}
+  .hint b:hover{color:var(--accent)}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:14px}
+  .card-top{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-bottom:12px}
+  .card h3{font-family:var(--display);font-weight:600;font-size:1.12rem}
+  .save{font-family:var(--display);font-weight:600;color:var(--amber);font-size:.98rem;white-space:nowrap}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:8px;border-bottom:1px solid var(--line);color:var(--muted)}
+  tr:last-child td{border-bottom:none}
+  tr.best td{color:var(--text)}
+  tr.best td:first-child::before{content:"● ";color:var(--amber);font-size:.6rem;vertical-align:middle}
+  .price{font-family:var(--mono)}
+  .empty{color:var(--faint);text-align:center;padding:40px 0;font-family:var(--mono);font-size:.85rem}
+  footer{padding:34px 0;color:var(--faint);font-family:var(--mono);font-size:.74rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../index.html">← back to portfolio</a>
+    <h1>🛒 SmartCart</h1>
+    <p class="sub">Compare grocery prices across Kroger, Target, Publix, and Aldi. Product names are matched across stores so the comparison is apples to apples.</p>
+  </div>
+
+  <input id="q" class="searchbox" type="text" placeholder="Search products… e.g. milk, eggs, bread" autofocus>
+  <div class="hint">try: <b onclick="go('milk')">milk</b> · <b onclick="go('eggs')">eggs</b> · <b onclick="go('gluten free')">gluten free</b> · <b onclick="go('')">show all</b></div>
+
+  <div id="results"></div>
+
+  <footer>Demo runs entirely in your browser on a sample dataset. The full pipeline (live store APIs, embeddings, LLM search) is in the <a href="https://github.com/YOUR_GITHUB/portfolio/tree/main/projects/smartcart">repo</a>.</footer>
+</div>
+
+<script>
+// Products pre-grouped by the matching pipeline (embeddings cluster the raw
+// store names; this file ships the resolved groups so the demo is instant).
+const CATALOG = [
+  {product:"2% Milk, 1 gallon", tags:"milk dairy", rows:[
+    ["Aldi","2% Milkfat Milk 1gal",2.99],["Kroger","Milk, 2% Reduced Fat, 1 Gallon",3.49],
+    ["Target","2% Milk Gallon",3.69],["Publix","Reduced Fat 2% Milk - 1 gal",3.99]]},
+  {product:"Large Eggs, dozen", tags:"eggs dairy breakfast", rows:[
+    ["Aldi","Large Grade A Eggs (12)",2.19],["Kroger","Large Eggs, Grade A, Dozen",2.79],
+    ["Target","Grade A Large Eggs 12ct",2.99],["Publix","Large Eggs Dozen",3.29]]},
+  {product:"Creamy Peanut Butter, 16 oz", tags:"peanut butter spread snacks", rows:[
+    ["Aldi","Peanut Butter Creamy 16 ounce",1.99],["Kroger","Creamy Peanut Butter 16 oz",2.49],
+    ["Target","Peanut Butter Creamy 16oz",2.69],["Publix","Creamy Peanut Butter Jar 16 oz",3.19]]},
+  {product:"Whole Wheat Bread, 20 oz", tags:"bread bakery wheat", rows:[
+    ["Aldi","Wheat Bread Loaf 20oz",1.49],["Kroger","Whole Wheat Bread Loaf 20 oz",1.99],
+    ["Target","100% Whole Wheat Bread 20 oz",2.29],["Publix","Whole Wheat Sandwich Bread 20oz",2.99]]},
+  {product:"Bananas, per lb", tags:"bananas fruit produce", rows:[
+    ["Aldi","Bananas per lb",0.49],["Kroger","Bananas, per lb",0.59],
+    ["Target","Banana 1 lb",0.62],["Publix","Bananas (per pound)",0.69]]},
+  {product:"Cheddar Cheese, 8 oz", tags:"cheese cheddar dairy", rows:[
+    ["Aldi","Cheddar Cheese 8oz",2.29],["Kroger","Cheddar Cheese Block 8 oz",2.99],
+    ["Target","Sharp Cheddar Cheese 8oz",3.19],["Publix","Cheddar Cheese 8 oz Block",3.79]]},
+  {product:"Orange Juice, 52 oz", tags:"orange juice oj drinks beverages", rows:[
+    ["Aldi","Orange Juice 52 oz No Pulp",2.79],["Kroger","Orange Juice No Pulp 52 oz",3.29],
+    ["Target","Orange Juice 52 fl oz",3.49],["Publix","100% Orange Juice 52oz",4.19]]},
+  {product:"Gluten Free Tortilla Chips, 8 oz", tags:"gluten free chips snacks gf", rows:[
+    ["Aldi","Gluten Free Corn Chips 8 oz",2.49],["Kroger","Gluten Free Tortilla Chips 8 oz",3.49],
+    ["Target","GF Tortilla Chips 8oz",3.69]]},
+];
+
+const box = document.getElementById('q');
+const out = document.getElementById('results');
+
+function render(query){
+  const q = query.trim().toLowerCase();
+  const hits = CATALOG.filter(c =>
+    !q || (c.product + " " + c.tags).toLowerCase().includes(q) ||
+    q.split(/\s+/).every(w => (c.product + " " + c.tags).toLowerCase().includes(w))
+  );
+  if(!hits.length){ out.innerHTML = '<div class="empty">no products matched — try "milk" or "snacks"</div>'; return; }
+  out.innerHTML = hits.map(c => {
+    const rows = [...c.rows].sort((a,b)=>a[2]-b[2]);
+    const save = (rows[rows.length-1][2] - rows[0][2]).toFixed(2);
+    const body = rows.map((r,i)=>
+      `<tr class="${i===0?'best':''}"><td>${r[0]}</td><td>${r[1]}</td><td class="price">$${r[2].toFixed(2)}</td></tr>`
+    ).join('');
+    return `<div class="card">
+      <div class="card-top"><h3>${c.product}</h3><span class="save">save $${save}</span></div>
+      <table><thead><tr><th>store</th><th>listed as</th><th>price</th></tr></thead><tbody>${body}</tbody></table>
+    </div>`;
+  }).join('');
+}
+
+function go(q){ box.value = q; render(q); box.focus(); }
+box.addEventListener('input', e => render(e.target.value));
+render('');
+</script>
+</body>
+</html>

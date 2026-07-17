@@ -1,0 +1,6 @@
+streamlit
+pandas
+plotly
+statsmodels
+# optional, enables plain-English text-to-SQL (example queries work without it):
+# anthropic

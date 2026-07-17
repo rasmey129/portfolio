@@ -1,0 +1,5 @@
+streamlit
+pandas
+plotly
+# optional, enables LLM plain-English explanations (rule-based text works without it):
+# anthropic
